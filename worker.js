@@ -8,7 +8,7 @@ export default {
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':ORIGIN,'Vary':'Origin','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'POST,OPTIONS'};
   const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
   if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
-  if(new URL(request.url).pathname==='/health')return reply({status:'ok',service:'task-manager-extraction'});
+  if(new URL(request.url).pathname==='/health')return reply({status:'ok',service:'task-manager-extraction',build:'ocr-v3'});
   if(origin && origin!==ORIGIN)return reply({error:'Origin not allowed'},403);
   if(request.method!=='POST'||new URL(request.url).pathname!=='/extract')return reply({error:'Not found'},404);
   const authorization=request.headers.get('authorization');
@@ -45,7 +45,7 @@ export default {
     }else if(ocrIds.length){warnings.push('Order ID '+order.order_number+' was not confirmed by text recognition. Verify before saving.');}
    }
    for(const id of ocrIds)if(!orders.some(o=>o.order_number===id))warnings.push('OCR also found order '+id+'. It was not extracted into a complete record; review the screenshot.');
-   return reply({orders,warnings,review_required:true});
+   return reply({orders,warnings,ocr_count:ocrIds.length,review_required:true});
   }catch(error){console.error(JSON.stringify({event:'extraction_failed',name:error?.name||'Error'}));return reply({error:'Screenshot reading is unavailable right now. Try again, or add the order manually.'},503);}
  }
 };
