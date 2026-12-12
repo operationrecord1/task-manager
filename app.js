@@ -60,7 +60,12 @@ async function readScreenshotText(file,progress){
   await worker.setParameters({tessedit_pageseg_mode:'11'});
   const {data}=await worker.recognize(canvas,{}, {text:true,blocks:true});
   const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines));
-  const anchors=lines.filter(l=>/\b[\dNIli]{1,2}-\d{5}-\d{5}\b/.test(l.text)).map(l=>l.bbox.y0).sort((a,b)=>a-b).filter((y,i,ys)=>i===0||y-ys[i-1]>25*scale);
+  await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789-'});
+  for(const line of lines.filter(l=>/[\dNIli]{1,2}-[\dNIli]{4,7}-[\dNIli]{4,7}/.test(l.text))){
+   const b=line.bbox,pad=12;const idCanvas=document.createElement('canvas');idCanvas.width=(b.x1-b.x0+pad*2)*2;idCanvas.height=(b.y1-b.y0+pad*2)*2;const c=idCanvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,idCanvas.width,idCanvas.height);c.drawImage(canvas,b.x0-pad,b.y0-pad,b.x1-b.x0+pad*2,b.y1-b.y0+pad*2,0,0,idCanvas.width,idCanvas.height);
+   const {data:idData}=await worker.recognize(idCanvas);const exact=idData.text.trim();if(/^\d{2}-\d{5}-\d{5}$/.test(exact))line.text=exact;
+  }
+  const anchors=lines.filter(l=>/\b[\dNIli]{1,2}-\d{4,7}-\d{4,7}\b/.test(l.text)).map(l=>l.bbox.y0).sort((a,b)=>a-b).filter((y,i,ys)=>i===0||y-ys[i-1]>25*scale);
   const parts=[];
   if(anchors.length>2){
    for(let i=0;i<anchors.length;i+=2){

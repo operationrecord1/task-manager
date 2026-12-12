@@ -8,7 +8,7 @@ export default {
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':ORIGIN,'Vary':'Origin','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'POST,OPTIONS'};
   const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
   if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
-  if(new URL(request.url).pathname==='/health')return reply({status:'ok',service:'task-manager-extraction',build:'ocr-v3'});
+  if(new URL(request.url).pathname==='/health')return reply({status:'ok',service:'task-manager-extraction',build:'ocr-v5'});
   if(origin && origin!==ORIGIN)return reply({error:'Origin not allowed'},403);
   if(request.method!=='POST'||new URL(request.url).pathname!=='/extract')return reply({error:'Not found'},404);
   const authorization=request.headers.get('authorization');
@@ -36,11 +36,12 @@ export default {
    const orders=extracted.orders.slice(0,50).map(o=>({order_number:str(o.order_number,30),product:str(o.product),buyer:str(o.buyer,200),buyer_username:str(o.buyer_username,200),item_id:str(o.item_id,40),order_date_text:str(o.order_date_text,100),ship_by_text:str(o.ship_by_text,100),item_amount:typeof o.item_amount==='number'&&o.item_amount>=0?o.item_amount:null,quantity:Number.isInteger(o.quantity)&&o.quantity>0?o.quantity:1,amount:typeof o.amount==='number'&&o.amount>=0?o.amount:null,currency:/^[A-Z]{3}$/.test(o.currency)?o.currency:'USD',tracking_number:str(o.tracking_number,100),carrier:str(o.carrier,100),refund_status:['pending','done','not_required'].includes(o.refund_status)?o.refund_status:'not_required',process_status:o.process_status==='done'?'done':'pending',notes:str(o.notes)}));
    const warnings=Array.isArray(extracted.warnings)?extracted.warnings.map(x=>str(x,400)).slice(0,20):[];
    const ocrIds=[...new Set((typeof body.ocr_text==='string'?body.ocr_text:'').match(/\b\d{2}-\d{5}-\d{5}\b/g)||[])];
+   const distance=(a,b)=>{let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row;}return prev[b.length];};
    const used=new Set();
    for(const order of orders){
     if(ocrIds.includes(order.order_number)){used.add(order.order_number);continue;}
-    const matches=ocrIds.filter(id=>!used.has(id)).map(id=>({id,distance:[...id].reduce((n,c,i)=>n+(c!==order.order_number[i]?1:0),0)})).sort((a,b)=>a.distance-b.distance);
-    if(matches.length&&matches[0].distance<=3&&(!matches[1]||matches[0].distance<matches[1].distance)){
+    const matches=ocrIds.filter(id=>!used.has(id)).map(id=>({id,distance:distance(id,order.order_number)})).sort((a,b)=>a.distance-b.distance);
+    if(matches.length&&matches[0].distance<=1&&(!matches[1]||matches[0].distance<matches[1].distance)){
      order.order_number=matches[0].id;used.add(matches[0].id);warnings.push('Order '+matches[0].id+' was cross-checked with text recognition. Verify its digits against the source.');
     }else if(ocrIds.length){warnings.push('Order ID '+order.order_number+' was not confirmed by text recognition. Verify before saving.');}
    }
