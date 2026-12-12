@@ -26,7 +26,9 @@ A login-only eBay operations workspace with six sequential daily tasks: Tracking
 - Unique `(user_id, order_number)` constraints prevent duplicates, including concurrent imports.
 - Import review flags existing order numbers, differing product titles, and repeats within the screenshot. Existing orders are never overwritten by import.
 - Tracking is a status-only workflow: Pending or Updated. A tracking number and carrier are not required.
-- Screenshot order date/time and ship-by date are stored separately as visible text, preserving the source timezone without inventing a missing year. Item price and order total are separate fields.
+- Screenshot order date/time and ship-by date are stored separately. The import review explicitly asks for the order year when screenshots omit it, defaulting visibly to the current Dhaka year. Confirm that year before saving. PST/PDT is preserved and converted only for chronological comparison. Invalid or incomplete timestamps cannot be imported. Item price and order total are separate fields.
+- Orders and CSV exports are sorted oldest first by source timestamp, with numbered table rows. Records without a complete timestamp appear last.
+- Browser OCR reads order-number crops separately. Large screenshots are split into sections of two detected orders. Transient extraction failures retry up to three times per section, and a Retry button resumes completed sections while the import dialog remains open. Refreshing the page clears this temporary progress.
 - Optimistic version checks prevent silently overwriting a concurrent edit.
 - Attendance timestamps and task dates come from the server, not the browser clock.
 - Order IDs are immutable after creation. Multiple items within one eBay order are combined in the product field.
@@ -34,7 +36,7 @@ A login-only eBay operations workspace with six sequential daily tasks: Tracking
 
 ## Scope
 
-This is a single-account workspace. It does not distinguish employees sharing that account. It records eBay work; it does not issue refunds, purchase shipping labels, send customer messages, or update eBay itself. There is no eBay API or Google Sheets integration. Screenshot recognition requires review and may miss information that is cropped, unclear, or not visible. Upload 1-5 complete orders per image for best results. Missing orders cannot be inferred from screenshots that do not contain them.
+This is a single-account workspace. It does not distinguish employees sharing that account. It records eBay work; it does not issue refunds, purchase shipping labels, send customer messages, or update eBay itself. There is no eBay API or Google Sheets integration. Screenshot recognition requires review and may miss information that is cropped, unclear, or not visible. Small usernames can be ambiguous even when order IDs and timestamps are correct. Missing orders cannot be inferred from screenshots that do not contain them.
 
 The website is hosted on GitHub's provided domain. Hosting and AI/database services remain subject to the connected accounts' plans and usage limits.
 

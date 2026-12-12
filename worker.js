@@ -34,6 +34,8 @@ export default {
    if(!Array.isArray(extracted.orders))return reply({error:'No readable order data. Try a clearer screenshot.'},422);
    const str=(v,n=2000)=>typeof v==='string'?v.slice(0,n):'';
    const orders=extracted.orders.slice(0,50).map(o=>({order_number:str(o.order_number,30),product:str(o.product),buyer:str(o.buyer,200),buyer_username:str(o.buyer_username,200),item_id:str(o.item_id,40),order_date_text:str(o.order_date_text,100),ship_by_text:str(o.ship_by_text,100),item_amount:typeof o.item_amount==='number'&&o.item_amount>=0?o.item_amount:null,quantity:Number.isInteger(o.quantity)&&o.quantity>0?o.quantity:1,amount:typeof o.amount==='number'&&o.amount>=0?o.amount:null,currency:/^[A-Z]{3}$/.test(o.currency)?o.currency:'USD',tracking_number:str(o.tracking_number,100),carrier:str(o.carrier,100),refund_status:['pending','done','not_required'].includes(o.refund_status)?o.refund_status:'not_required',process_status:o.process_status==='done'?'done':'pending',notes:str(o.notes)}));
+   // A delivery date or the date-only right column is never a shipping deadline.
+   if(!/ship\s+by/i.test(body.ocr_text||''))for(const order of orders)order.ship_by_text='';
    const warnings=Array.isArray(extracted.warnings)?extracted.warnings.map(x=>str(x,400)).slice(0,20):[];
    const ocrIds=[...new Set((typeof body.ocr_text==='string'?body.ocr_text:'').match(/\b\d{2}-\d{5}-\d{5}\b/g)||[])];
    const distance=(a,b)=>{let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row;}return prev[b.length];};
