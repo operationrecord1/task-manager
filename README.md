@@ -54,3 +54,5 @@ Desk v13 supersedes the AI setup above. Screenshot reading is browser-only: no i
 
 Live GitHub Pages verification: pasted the Dec 8/9 screenshot with Ctrl+V; six review rows appeared in chronological order. Network inspection during reading showed only the workspace clock request, no extraction/AI request. The unclear ID failed browser form validation, and no test orders were saved. Repeated nonempty OCR IDs are excluded even when they still need correction.
 
+
+Date autofill update (2026-12-13): unclear right-column day digits receive a targeted numeric OCR pass. Successfully read time remains populated even when the date needs correction; incomplete timestamps cannot be saved. Removed verbose Reading notes from review. Browser verification on supplied six-row Dec 7/8 screenshot: all six dates/times correct in 4.7 seconds; two order IDs still required correction. No claim of perfect OCR accuracy. Retry, retention, task-date and processed-order regression tests passed.
