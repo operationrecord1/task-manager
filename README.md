@@ -1,53 +1,39 @@
-# City of Trader Task Manager
+# City of Trader Operations Desk
 
 Live: https://operationrecord1.github.io/task-manager/
 
-A login-only eBay operations workspace with six sequential daily tasks: Tracking, Refund, Order process, Customer handle, Automation, and Sheet update.
+## Workflow
 
-## Daily use
+Sign in with the provisioned account. Public signup stays disabled. Select Antor or Pranto and mark attendance; the original server check-in time stays visible all day. Each named person can check in once per Bangladesh calendar date (Asia/Dhaka, UTC+6). A remembered person with today's attendance goes straight to tasks on reload. Names identify work records within this shared account; they are not separate authenticated accounts or permissions.
 
-1. Sign in with the provisioned City of Trader account. Public signup is disabled.
-2. Select **Mark present**. Attendance is stamped by Postgres and grouped by Asia/Dhaka date, once per day.
-3. Select **Upload screenshot**, choose a clear eBay screenshot, review extracted fields, and save new orders.
-4. Open an order with **Update** to mark tracking Updated, processing state, refund state, customer follow-up, and notes.
-5. Complete each daily task in order. Pending orders prevent completing their corresponding task. Automation and Sheet update are manual review checklists; no Google Sheets connection is used.
+Tracking is the only order list. It contains order ID, product title, source order date/time and Pending/Updated status. Mark as updated after doing the work on eBay. Pending is the default view; All orders and Updated are available. Pending work does not block moving to the next section. Undo update restores a mistakenly changed status.
 
-## Architecture
+Refund, Order process and Customer handle collect only an order date and a short manually written update. Save & continue opens the next section. Automation and Sheet update use the same simple dated-note workflow. There is no eBay API or Google Sheets connection, and the app does not execute refunds or change eBay orders.
 
-- GitHub Pages serves the static HTML, CSS and JavaScript.
-- Supabase Auth handles password login; a workspace membership allowlist protects all records using RLS.
-- Supabase Postgres stores orders, server-stamped attendance, daily task completion, screenshot metadata, and an append-only activity log.
-- Supabase Storage keeps screenshots in a private bucket, accessible through short-lived signed URLs.
-- Supabase Realtime refreshes the workspace across open sessions. A reconnect fallback refreshes every 30 seconds.
-- Cloudflare Worker `cityoftrader-task-manager` authenticates Supabase sessions and workspace membership before invoking Workers AI `@cf/qwen/qwen3.8-27b` for screenshot extraction.
+## Screenshot composer
 
-## Data integrity
+Click Add screenshots, then paste with Ctrl+V or drag images onto the composer. Paste repeatedly to add more images; remove individual thumbnails before processing. Up to 10 PNG/JPEG/WebP images, 10 MB each, can be read together. The file-picker control is intentionally absent.
 
-- Unique `(user_id, order_number)` constraints prevent duplicates, including concurrent imports.
-- Import review flags existing order numbers, differing product titles, and repeats within the screenshot. Existing orders are never overwritten by import.
-- Tracking is a status-only workflow: Pending or Updated. A tracking number and carrier are not required.
-- Screenshot order date/time and ship-by date are stored separately. The import review explicitly asks for the order year when screenshots omit it, defaulting visibly to the current Dhaka year. Confirm that year before saving. PST/PDT is preserved and converted only for chronological comparison. Invalid or incomplete timestamps cannot be imported. Item price and order total are separate fields.
-- Orders and CSV exports are sorted oldest first by source timestamp, with numbered table rows. Records without a complete timestamp appear last.
-- Browser OCR reads order-number crops separately. Large screenshots are split into sections of two detected orders. Transient extraction failures retry up to three times per section, and a Retry button resumes completed sections while the import dialog remains open. Refreshing the page clears this temporary progress.
-- Optimistic version checks prevent silently overwriting a concurrent edit.
-- Attendance timestamps and task dates come from the server, not the browser clock.
-- Order IDs are immutable after creation. Multiple items within one eBay order are combined in the product field.
-- CSV exports escape formula-leading values.
+Browser OCR reads order-number crops independently. Detected rows are processed in small sections by the authenticated Cloudflare Worker. It extracts only order ID, product title and source date/time. Transient failures retry; completed images/sections are retained in memory for continuation. Closing/reloading the page clears this temporary progress. Cancelled runs cannot overwrite a later batch.
 
-## Scope
+Review confirms the three extracted fields and the order year (screenshots often omit the year). All images are combined in chronological order. Existing IDs, repeats within the batch and dates outside the six-day window are excluded. Database uniqueness protects concurrent saves. Recognition is not guaranteed; unclear fields require correction against the preview.
 
-This is a single-account workspace. It does not distinguish employees sharing that account. It records eBay work; it does not issue refunds, purchase shipping labels, send customer messages, or update eBay itself. There is no eBay API or Google Sheets integration. Screenshot recognition requires review and may miss information that is cropped, unclear, or not visible. Small usernames can be ambiguous even when order IDs and timestamps are correct. Missing orders cannot be inferred from screenshots that do not contain them.
+Screenshots are transient inputs, not stored in Supabase. Legacy image bytes were removed through the Storage API, and legacy upload metadata and optional buyer/amount/item fields were removed. Screenshots are still transmitted to the configured Cloudflare AI service for extraction.
 
-The website is hosted on GitHub's provided domain. Hosting and AI/database services remain subject to the connected accounts' plans and usage limits.
+## Six-day retention
 
-## Deployment
+Today plus the previous five calendar dates are retained, using Bangladesh midnight as the rollover. For example, on December 12 the window is December 7–12 inclusive. Order retention uses the source order's displayed calendar date; chronological sorting uses its normalized timestamp with PST/PDT/UTC/GMT preserved. Attendance uses its Bangladesh work date; notes expire when either their referenced order date or submission date leaves the window.
 
-Pages deploys from `main` / repository root. No frontend build is required. `index.html` pins Supabase JS to `2.120.0`.
+RLS blocks expired records immediately, independently of the frontend. Validation rejects old/future orders and notes, so old screenshots cannot restore expired data. A Postgres cron job (`task-manager-six-day-cleanup`) permanently purges expired orders, notes, attendance, legacy task records and activity every minute, even with no browser open. Its own run history is capped at six days. Physical removal may lag expiry by roughly a minute under normal scheduler operation. UI updates at the Bangladesh day boundary and refreshes in the background. This governs live application data, not provider-managed backups or logs.
 
-The Cloudflare Worker is deployed separately from `worker.js`, with an `AI` Workers AI binding, compatibility date `2026-12-12`, and logs/traces enabled. No service-role key or account password belongs in source code. The frontend publishable key is intentionally public; RLS enforces access.
+## Architecture and deployment
 
-`status-and-dates.sql` is the follow-up migration for status-only tracking and source dates. `schema.sql` is the deployed initial schema, applied as migration `task_manager_core`. It assumes the authorized account was provisioned in Supabase Auth before migration. Do not reapply it to an initialized database. Future schema changes should be additive migrations.
+GitHub Pages serves index.html, desk.css, order-time.js and app.js. Supabase Auth, RLS, Postgres and Realtime provide the private workspace. Cloudflare Worker cityoftrader-task-manager uses an AI binding with @cf/qwen/qwen3.8-27b. The frontend publishable key is public by design; no password or service-role key belongs in repository code.
 
-## Validation
+Main/root deploys to Pages. Deploy worker.js separately with the AI binding. Applied follow-ups are six-day-workflow.sql and storage-finalization.sql; these are migration records, not scripts to re-run on an initialized database. The storage finalization requires deleting legacy bytes through the Storage API first. Earlier schema.sql and status-and-dates.sql describe the prior schema.
 
-Verified password login, disabled signup, authenticated table access, anonymous data/extraction rejection, input validation, screenshot extraction of two synthetic eBay orders, and server-side attendance/duplicate/tracking/task-sequence/version/audit constraints in a rolled-back transaction. Browser checks cover desktop and mobile login/dashboard plus the screenshot review workflow.
+## Verification
+
+Rollback-only database tests cover server attendance timestamps, original timestamp preservation, per-person/day uniqueness, dated notes, old imports rejected, immediate RLS expiry, seventh-day deletion and sixth-day retention. Cron successful executions were inspected, and screenshot storage was verified empty.
+
+Live browser checks cover attendance gate and reload persistence, unchanged original check-in, note save/next-section navigation, Ctrl+V image input, desktop/mobile layouts, and five-image extraction (30 detected rows, 12 unique real orders, all exact source timestamps, only three extracted fields, duplicates excluded). Temporary note-test data was removed; existing attendance and order statuses were preserved.
