@@ -4,6 +4,8 @@ Live: https://operationrecord1.github.io/task-manager/
 
 ## Workflow
 
+Admin now opens a temporary sandbox, not a live editing mode. Admin orders, tracking changes and notes exist only in the current tab's memory and disappear on reload, sign-out or switching person. No production order/note queries are used for this mode, and server triggers reject Admin writes from older clients. Screenshot recognition still uses the authenticated extraction service, but its results are saved only in memory. Employee records remain in Supabase. All Bangladesh times use AM/PM and the label BD.
+
 Sign in with the provisioned account. Public signup stays disabled. Select Antor or Pranto and mark attendance; the original server check-in time stays visible all day. Each named person can check in once per Bangladesh calendar date (Asia/Dhaka, UTC+6). A remembered person with today's attendance goes straight to tasks on reload. Select Admin for access without attendance or daily check-in requirements. Admin still follows the six-day data retention rules. These selections are operating modes within the same shared authorized account, not separate login credentials or permission boundaries. Earlier unnamed attendance remains Unassigned rather than attributing it to an employee.
 
 Tracking is the only order list. It contains order ID, product title, source order date/time and Pending/Updated status. Mark as updated after doing the work on eBay. Pending is the default view; All orders and Updated are available. Pending work does not block moving to the next section. Undo update restores a mistakenly changed status.
