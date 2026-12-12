@@ -45,3 +45,6 @@ Store workspaces (desk-v10): ASAP MART and NIKO MART have separate tracking and 
 
 Desk v11: Refund, Customer handle and Automation use a single confirmation action. Order process uses seven Pacific calendar dates and records the exact imported order IDs confirmed at that time; new later imports are not assumed complete. Sheet update keeps six Bangladesh dates. Supabase reads use bounded retries and coalesced refreshes; transient membership failures no longer sign out the session. Last confirmed data stays visible during refresh failures, with a truthful status. Auth SDK is served locally at the existing pinned version. Apply task-flow-v11.sql. Tests cover retry recovery, concurrent refreshes, failed-read preservation, Pacific midnight, date boundaries and store-scoped order confirmation.
 
+
+Desk v12: AI daily free quota exhaustion is explicitly classified. Browser OCR provides review rows when AI extraction fails; it does not guess unclear dates or IDs. Tested the two supplied screenshots: all 12 rows reached review, but 11 dates remained unclear and require manual confirmation. This fallback is not equivalent to AI extraction accuracy. Paid AI service was not enabled. Existing AI-first extraction resumes when capacity is available.
+
