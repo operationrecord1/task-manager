@@ -4,7 +4,7 @@ Live: https://operationrecord1.github.io/task-manager/
 
 ## Workflow
 
-Sign in with the provisioned account. Public signup stays disabled. Select Antor or Pranto and mark attendance; the original server check-in time stays visible all day. Each named person can check in once per Bangladesh calendar date (Asia/Dhaka, UTC+6). A remembered person with today's attendance goes straight to tasks on reload. Names identify work records within this shared account; they are not separate authenticated accounts or permissions.
+Sign in with the provisioned account. Public signup stays disabled. Select Antor or Pranto and mark attendance; the original server check-in time stays visible all day. Each named person can check in once per Bangladesh calendar date (Asia/Dhaka, UTC+6). A remembered person with today's attendance goes straight to tasks on reload. Select Admin for access without attendance or daily check-in requirements. Admin still follows the six-day data retention rules. These selections are operating modes within the same shared authorized account, not separate login credentials or permission boundaries. Earlier unnamed attendance remains Unassigned rather than attributing it to an employee.
 
 Tracking is the only order list. It contains order ID, product title, source order date/time and Pending/Updated status. Mark as updated after doing the work on eBay. Pending is the default view; All orders and Updated are available. Pending work does not block moving to the next section. Undo update restores a mistakenly changed status.
 
@@ -30,7 +30,7 @@ RLS blocks expired records immediately, independently of the frontend. Validatio
 
 GitHub Pages serves index.html, desk.css, order-time.js and app.js. Supabase Auth, RLS, Postgres and Realtime provide the private workspace. Cloudflare Worker cityoftrader-task-manager uses an AI binding with @cf/qwen/qwen3.8-27b. The frontend publishable key is public by design; no password or service-role key belongs in repository code.
 
-Main/root deploys to Pages. Deploy worker.js separately with the AI binding. Applied follow-ups are six-day-workflow.sql and storage-finalization.sql; these are migration records, not scripts to re-run on an initialized database. The storage finalization requires deleting legacy bytes through the Storage API first. Earlier schema.sql and status-and-dates.sql describe the prior schema.
+Main/root deploys to Pages. Deploy worker.js separately with the AI binding. Applied follow-ups are six-day-workflow.sql, storage-finalization.sql, legacy-attendance.sql and admin-mode.sql; these are migration records, not scripts to re-run on an initialized database. The storage finalization requires deleting legacy bytes through the Storage API first. Earlier schema.sql and status-and-dates.sql describe the prior schema.
 
 ## Verification
 
