@@ -48,3 +48,6 @@ Desk v11: Refund, Customer handle and Automation use a single confirmation actio
 
 Desk v12: AI daily free quota exhaustion is explicitly classified. Browser OCR provides review rows when AI extraction fails; it does not guess unclear dates or IDs. Tested the two supplied screenshots: all 12 rows reached review, but 11 dates remained unclear and require manual confirmation. This fallback is not equivalent to AI extraction accuracy. Paid AI service was not enabled. Existing AI-first extraction resumes when capacity is available.
 
+
+Desk v13 supersedes the AI setup above. Screenshot reading is browser-only: no image or OCR text is sent to Cloudflare, and there is no AI quota/billing path. One Tesseract worker is reused, repeat images use an in-memory SHA-256 cache (up to 10 results), and cancellation releases the worker. Unknown IDs/dates require correction before save. Right-hand timestamp rows are cross-checked to recover missed ID rows. Browser test on the supplied images: roughly 4.0s and 2.9s, repeated images 0-0.01s; all 12 rows reached review. Six dates and one ID needed correction in that browser run. Times depend on device and initial OCR asset download. The retired Worker returns LOCAL_OCR_ONLY and has no AI binding.
+
