@@ -1,0 +1,11 @@
+alter table public.orders add column store_id text not null default 'asap' check(store_id in ('asap','niko'));
+alter table public.work_notes add column store_id text not null default 'asap' check(store_id in ('asap','niko'));
+alter table public.orders alter column store_id drop default;
+alter table public.work_notes alter column store_id drop default;
+alter table public.orders drop constraint orders_user_id_order_number_key;
+alter table public.orders add constraint orders_user_store_number_key unique(user_id,store_id,order_number);
+create index orders_store_time_idx on public.orders(user_id,store_id,ordered_at);
+create index notes_store_section_day_idx on public.work_notes(user_id,store_id,section,order_day);
+create function private.keep_order_store() returns trigger language plpgsql set search_path='' as $$ begin if new.store_id<>old.store_id then raise exception 'An order cannot be moved to another store';end if;return new;end $$;
+revoke all on function private.keep_order_store() from public,anon,authenticated;
+create trigger keep_order_store before update on public.orders for each row execute function private.keep_order_store();
